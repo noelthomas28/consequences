@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#15233b">
+<title>Staff desk</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<meta name="apple-mobile-web-app-title" content="Staff desk">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/office.css">
+<link rel="stylesheet" href="css/desk.css">
+</head>
+<body class="desk">
+<header>
+  <h1>Staff desk</h1>
+  <a href="./">Back to the Department</a>
+</header>
+
+<p id="shut" hidden>The staff desk is behind the front door. <a href="./">Finish the warning first</a>, then come back.</p>
+
+<main hidden>
+  <section id="pass" hidden aria-labelledby="pass-title">
+    <h2 id="pass-title">First, you need a staff pass</h2>
+    <p>This is a one-time step for each phone or computer you add sayings from. The pass is a GitHub token that can change this site and nothing else. It lasts a year.</p>
+    <ol>
+      <li><a id="pass-link" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=consequences&amp;description=Adding+regulations&amp;target_name=noelthomas28&amp;expires_in=366&amp;contents=write">Open GitHub's token page</a> and sign in.</li>
+      <li>Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick <b>consequences</b>.</li>
+      <li>Under <b>Permissions</b>, check that <b>Contents</b> says <b>Read and write</b>. It should be filled in already.</li>
+      <li>Press <b>Generate token</b>, copy it, and paste it here.</li>
+    </ol>
+    <form id="pass-form">
+      <label for="token">Your token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" autocapitalize="none">
+      <button class="primary">Check my pass</button>
+      <p class="says" role="status"></p>
+    </form>
+  </section>
+
+  <form id="work" novalidate>
+    <div id="fields">
+      <h2 id="work-title">Add a saying</h2>
+      <p id="reported" hidden>This one was reported by the family. Check it, then add it.</p>
+      <label for="saying">What she says, in English</label>
+      <textarea id="saying" rows="3" maxlength="600" placeholder="Word for word, both halves"></textarea>
+      <div class="split" id="split" hidden></div>
+      <label for="original">In Malayalam <span>(optional, printed large once it's here)</span></label>
+      <textarea id="original" rows="2" maxlength="600" lang="ml"></textarea>
+      <div class="split" id="split-own" hidden></div>
+      <label for="reason">Her reason <span>(only if she gives one)</span></label>
+      <textarea id="reason" rows="2" maxlength="400"></textarea>
+      <label for="caught">Who has been caught <span>(optional)</span></label>
+      <input id="caught" type="text" maxlength="200">
+    </div>
+    <div id="proof">
+      <div id="sheet"></div>
+      <div class="do"><button type="button" class="plain" id="pic-0">Change top picture</button><button type="button" class="plain" id="pic-1">Change lower picture</button></div>
+    </div>
+    <div id="finish">
+      <div class="do">
+        <button class="primary" id="hang">Put it up</button>
+        <button type="button" class="plain" id="cancel" hidden>Stop editing</button>
+      </div>
+      <p class="says" id="work-says" role="status"></p>
+    </div>
+  </form>
+
+  <section aria-labelledby="hung-title">
+    <h2 id="hung-title">In force</h2>
+    <ul id="hung"></ul>
+  </section>
+
+  <form id="life">
+    <h2>About her</h2>
+    <label for="biography">Hangs beside her portrait. Leave an empty line between paragraphs.</label>
+    <textarea id="biography" rows="5" maxlength="3000"></textarea>
+    <button class="primary">Save this</button>
+    <p class="says" role="status"></p>
+  </form>
+
+  <section aria-labelledby="invite-title">
+    <h2 id="invite-title">Her way in</h2>
+    <p>This makes a link that opens the door without the question, for the day you show her. <b>Anyone who has the link can get in</b>, so send it only to her.</p>
+    <button class="primary" id="invite">Make her link</button>
+    <p class="says" id="invite-says" role="status"></p>
+  </section>
+
+  <section aria-labelledby="keep-title">
+    <h2 id="keep-title">For safekeeping</h2>
+    <p>Every past version is kept on GitHub. You can also download the sayings as an ordinary text file.</p>
+    <div class="do"><button class="plain" id="copy">Download all the sayings</button>
+    <button class="plain" id="drop" hidden>Remove the pass from this device</button></div>
+  </section>
+</main>
+
+<dialog id="sure" aria-labelledby="sure-title">
+  <h2 id="sure-title">Take this down?</h2>
+  <p id="sure-quote"></p>
+  <div class="do"><button type="button" class="primary" id="sure-yes">Take it down</button><button type="button" class="plain" id="sure-no">Leave it up</button></div>
+</dialog>
+<dialog id="album" aria-labelledby="album-title">
+  <h2 id="album-title">Choose a picture</h2>
+  <div id="album-pictures"></div>
+  <div class="do"><button type="button" class="plain" id="album-auto">Choose for me</button><button type="button" class="plain" id="album-none">Words only</button><button type="button" class="plain" id="album-close">Close</button></div>
+</dialog>
+<script type="module" src="js/desk.js"></script>
+</body>
+</html>
