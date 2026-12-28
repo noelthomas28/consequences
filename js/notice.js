@@ -69,18 +69,19 @@ export async function draw(rule, to, director, sealUrl) {
   const foot = H - FOOT;
   ctx.fillStyle = NIGHT;
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `400 32px ${TYPED}`;
-  ctx.fillText('Served on:', M, foot + 76);
-  ctx.fillText('By order of:', M, foot + 150);
-  const line = (text, y) => {
+  const line = (label, text, y) => {
+    ctx.font = `400 32px ${TYPED}`;
+    ctx.fillText(label, M, y);
     const own = /[\u0d00-\u0d7f]/.test(text);
     let size = 46;
     do { size -= 2; ctx.font = own ? `800 ${size}px ${OWN}` : `700 ${size}px ${TYPED}`; } while (size > 18 && ctx.measureText(text).width > 480);
     ctx.fillText(text, M + 250, y);
     ctx.fillRect(M + 250, y + 12, 490, 3);
   };
-  line(to || '', foot + 76);
-  line(director.name, foot + 150);
+  // the stamp shows the date until her face takes its place
+  const rows = [['Served on:', to || ''], ['By order of:', director.name]];
+  if (sealUrl) rows.push(['Dated:', new Date(today() + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })]);
+  rows.forEach(([label, text], i) => line(label, text, foot + (sealUrl ? 60 + i * 58 : 76 + i * 74)));
   await seal(ctx, W - M - 98, foot + 111, sealUrl);
   return c;
 }
