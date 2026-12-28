@@ -149,6 +149,9 @@ label span { font-weight: 400; }
 .shutter { grid-area: 1 / 1; height: 84%; display: grid; place-items: center; padding: 26px 14px 10px; background: repeating-linear-gradient(#8a9a92 0 12px, #75867e 12px 14px); border-bottom: 9px solid #4d5b55; box-shadow: 0 5px 9px rgb(0 0 0 / .35); }
 .shutter p { padding: 9px 15px; background: #fffdf5; font: 700 18px/1.25 var(--typed); text-align: center; rotate: -1deg; box-shadow: 0 2px 5px rgb(0 0 0 / .35); }
 .pane.hung .shutter { display: none; }
+/* keeps her head clear of the sign */
+.pane.hung img { height: calc(100% - 16px); }
+@media (max-width: 559px) { .pane.hung { aspect-ratio: 5 / 4; } }
 .ledge { height: 20px; margin: 0 7%; background: #8a6138; border-top: 4px solid #a87a49; box-shadow: 0 6px 9px rgb(18 40 32 / .4); }
 #lizard { position: absolute; width: 54px; rotate: var(--turn); transition: left 1.1s steps(7), top 1.1s steps(7), rotate .4s; filter: drop-shadow(2px 3px 1px rgb(18 40 32 / .35)); }
 #lizard svg { display: block; }
