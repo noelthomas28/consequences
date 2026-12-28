@@ -29,9 +29,9 @@ export function fit(said, rules) {
 }
 
 export function openIncidents(rules, witnessed, serve, report) {
-  const offences = new Map(), slip = $('ruling'), lizard = $('clerk');
+  const offences = new Map(), slip = $('ruling');
   $('demand').textContent = DEMANDS[Math.floor(Math.random() * DEMANDS.length)];
-  let remark = Math.floor(Math.random() * REMARKS.length), quiet = 0;
+  let remark = Math.floor(Math.random() * REMARKS.length), quiet = 3; // so it vouches for the first ruling
 
   const count = () => {
     let n = 1;
@@ -48,6 +48,8 @@ export function openIncidents(rules, witnessed, serve, report) {
     slip.focus({ preventScroll: true });
     slip.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
   }
+  // The clerk comes along on the ruling: on a phone, its place at the desk has scrolled away by then.
+  const remarks = (words) => el('div', { class: 'says-so' }, el('div', { class: 'clerk' }, art('lizard', 'square')), el('p', { class: 'bubble remark' }, words));
   const heading = (what) => el('p', { class: 'case' }, el('span', {}, `Case ${count()}`), el('span', {}, new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })), el('b', {}, what));
 
   function rule(r, said) {
@@ -61,7 +63,7 @@ export function openIncidents(rules, witnessed, serve, report) {
       el('p', { class: 'verdict' }, r.outcome ? (r.ownOutcome ? el('span', { lang: 'ml' }, r.ownOutcome) : capital(r.outcome)) : 'The consequence has not yet been disclosed.'),
       r.ownOutcome && el('p', { class: 'rule' }, capital(r.outcome)),
       stamps,
-      el('p', { class: 'remark' }, times ? AGAIN[Math.min(times - 1, AGAIN.length - 1)] : r.outcome ? REMARKS[remark++ % REMARKS.length] : 'We strongly advise against finding out.'),
+      remarks(times ? AGAIN[Math.min(times - 1, AGAIN.length - 1)] : r.outcome ? REMARKS[remark++ % REMARKS.length] : 'We strongly advise against finding out.'),
       el('div', { class: 'do' }, el('button', { type: 'button', class: 'primary', onclick: () => serve(r) }, 'Serve this notice'), again()));
     if (r.outcome) witness(stamps);
   }
@@ -70,8 +72,8 @@ export function openIncidents(rules, witnessed, serve, report) {
       heading('Under review'),
       el('p', { class: 'said' }, 'You reported: ', el('q', {}, said)),
       el('p', { class: 'verdict' }, 'No regulation covers this. Yet.'),
-      el('p', { class: 'remark' }, 'Do not look so relieved. If she has ever said anything about it, report it, and we will be right about that too.'),
       el('div', { class: 'stamps' }, el('span', { class: 'stamp' }, 'Under review')),
+      remarks('Do not look so relieved. If she has ever said anything about it, report it, and we will be right about that too.'),
       el('div', { class: 'do' }, el('button', { type: 'button', class: 'primary', onclick: () => report() }, 'Report a saying'), again()));
   }
   function which(found, said) {
@@ -107,6 +109,9 @@ export function openIncidents(rules, witnessed, serve, report) {
 
   /* ---------- the resident lizard ---------- */
 
+  // Phones only let a page make a sound if it asks during a tap, and the lizard calls a moment later.
+  for (const touch of ['click', 'keydown']) $('incident').addEventListener(touch, wake, true);
+
   // The clerk is always at the desk, but only vouches for a ruling if a regulation says it can.
   const official = witnessed && rules.some((r) => r.witness);
 
@@ -117,10 +122,11 @@ export function openIncidents(rules, witnessed, serve, report) {
     setTimeout(() => {
       if (!stamps.isConnected) return;
       chirp();
-      lizard.classList.add('speaking');
-      setTimeout(() => lizard.classList.remove('speaking'), 1400);
       const mark = el('span', { class: 'stamp green' }, witnessed);
       stamps.append(mark);
+      const clerk = slip.querySelector('.clerk');
+      clerk.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); // moves only if it is off the screen
+      clerk.classList.add('speaking');
       if (!calm()) mark.animate([{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, delay: 500, fill: 'backwards', easing: 'ease-in' });
     }, calm() ? 0 : 900);
   }
@@ -128,10 +134,15 @@ export function openIncidents(rules, witnessed, serve, report) {
 
 // A house lizard's call: a run of short, dry clicks.
 let sound;
-function chirp() {
+function wake() {
   try {
     sound ||= new (window.AudioContext || window.webkitAudioContext)();
-    sound.resume();
+    if (sound.state !== 'running') sound.resume().catch(() => {});
+  } catch { /* a quiet lizard is still a lizard */ }
+}
+function chirp() {
+  try {
+    wake();
     const start = sound.currentTime + 0.05;
     for (let i = 0; i < 7; i++) {
       const t = start + i * 0.115, osc = sound.createOscillator(), vol = sound.createGain(), band = sound.createBiquadFilter();
@@ -140,7 +151,7 @@ function chirp() {
       osc.frequency.exponentialRampToValueAtTime(1300, t + 0.035);
       band.type = 'bandpass'; band.frequency.value = 2100; band.Q.value = 2.5;
       vol.gain.setValueAtTime(0.0001, t);
-      vol.gain.exponentialRampToValueAtTime(0.16 - i * 0.012, t + 0.004);
+      vol.gain.exponentialRampToValueAtTime(0.5 - i * 0.035, t + 0.004);
       vol.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
       osc.connect(band).connect(vol).connect(sound.destination);
       osc.start(t); osc.stop(t + 0.06);

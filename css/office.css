@@ -66,10 +66,11 @@ label span { font-weight: 400; }
 
 /* ---- the clerk ---- */
 .says-so { display: grid; grid-template-columns: 76px 1fr; gap: 18px; align-items: center; }
+.says-so .clerk { scroll-margin: 76px 0 20px; } /* clear of the menu */
 .says-so .clerk .art { border-radius: 50%; }
 .bubble { position: relative; padding: 13px 17px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 .says-so .bubble::before { content: ''; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border: solid var(--line); border-width: 0 0 1px 1px; background: inherit; transform: rotate(45deg); }
-#clerk.speaking { animation: call .23s 5; }
+.clerk.speaking { animation: call .23s 5; }
 @keyframes call { 50% { transform: scale(1.1); } }
 
 /* ---- the door ---- */
@@ -133,6 +134,7 @@ nav a:focus-visible { outline-offset: -4px; }
 .shutter { place-self: center; padding: 20px; font: 600 23px/1.3 var(--serif); text-align: center; }
 .pane.hung .shutter { display: none; }
 #window .says-so { margin-top: 16px; }
+#incident:has(#ruling:not([hidden]) .clerk) #window .says-so { display: none; } /* the clerk is on the ruling */
 .papers { max-width: 620px; margin: 20px auto 0; }
 .paper { padding: 22px 20px 24px; }
 #confess > label { font: 600 31px/1.15 var(--serif); }

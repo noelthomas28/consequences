@@ -67,6 +67,20 @@ func serve(_ port: Int) {
     let ruled = (try? await js("return document.querySelector('#ruling .verdict').checkVisibility({ opacityProperty: true })")) as? Bool == true
     out.append((ruled ? "pass  " : "FAIL  ") + "\(name) the ruling can be read")
     await check("ruling"); await shot("ruling")
+    // The lizard vouches for some rulings, so ask until it does. It must be on screen when it calls.
+    let place = (try? await js("""
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms)), all = (q) => [...document.querySelectorAll(q)]; Math.random = () => 0;
+      const known = all('#usual button').length;
+      for (let i = 0; i < known; i++) {
+        all('#ruling button').find((b) => b.textContent === 'Report something else').click(); scrollTo({ top: 0, behavior: 'instant' });
+        all('#usual button')[i].click(); await wait(1500);
+        if (!document.querySelector('#ruling .stamp.green')) continue;
+        const c = all('#incident .clerk').filter((n) => n.checkVisibility()), b = c[0].getBoundingClientRect(), top = document.querySelector('nav').getBoundingClientRect().bottom;
+        return c.length === 1 && b.top >= top && b.bottom <= innerHeight ? '' : `${c.length} lizards, ${Math.round(b.top)} to ${Math.round(b.bottom)} of ${innerHeight}`;
+      }
+      return 'it never vouched';
+      """)) as? String ?? "the check itself failed"
+    if name.hasPrefix("real") { out.append((place.isEmpty ? "pass  " : "FAIL  ") + "\(name) the lizard is on screen when it calls \(place)"); await shot("lizard") }
     _ = try? await js("const p = document.querySelector('#ruling .primary'); p.click(); return 1")
     let made = await until("document.getElementById('notice-image').naturalWidth === 1080")
     out.append((made ? "pass  " : "FAIL  ") + "\(name) the notice is drawn")

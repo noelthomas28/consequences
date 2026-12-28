@@ -55,7 +55,7 @@ Three pictures: `director` (4:5, shown in a circle at the top), `desk` (5:4, tra
 3. Check that the descriptions (`data-alt`) in `js/office.js` still match the pictures.
 
 ## Testing
-- `swift tools/safari.swift` checks in Safari's own engine that words and pictures stay apart, and that opened cards can be read. About 15 seconds.
+- `swift tools/safari.swift` checks in Safari's own engine that words and pictures stay apart, that opened cards can be read, and that the lizard is on screen when it calls. About 15 seconds.
 - `node tools/test.mjs` takes under a minute: 1, 5 and 100 sayings and the real ones, five sizes, keyboard, no motion, no connection, no Google, and the staff desk. `quick` uses the real sayings only. `live` checks the published site.
 - Then look at the pictures both save. Blank cards and a tab broken mid-word both passed every check at first.
 - iPhone Safari, the real share menu and saving to the real GitHub can't be tested on this Mac. Ask the owner to look.

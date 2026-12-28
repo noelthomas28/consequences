@@ -159,6 +159,7 @@ const rooms = (base, n, tag, { exam = false, portraits = false } = {}) => ({
     ok('the consequence is hidden until the card is opened', await p.js("return all('#board .outcome').every((o) => !o.checkVisibility({ visibilityProperty: true }))"));
     for (let i = 0; i < Math.min(8, n); i++) { ok(`card ${i + 1} opens`, await lift(p, i)); await sound(p, ok, `card ${i + 1}`); await p.shot(`${tag}phone-card-${i + 1}`); }
     await unwrapped(p, ok, 'an open card');
+    if (!n) ok('a card opens', await lift(p, 0)); // on the live site the loop above opens none
     ok('and closes again', await p.js("const li = all('#board > li')[0]; li.querySelector('.more').click(); await new Promise((r) => setTimeout(r, 500)); return !li.querySelector('.outcome').checkVisibility({ visibilityProperty: true })"));
   }],
   'The incident desk': [{ touch: true }, async (p, ok) => {
@@ -182,6 +183,16 @@ const rooms = (base, n, tag, { exam = false, portraits = false } = {}) => ({
     ok('repeat offenders are noticed', offences.size === 4, String(offences.size));
     await say(p, said.undisclosed.said); ok('it never vouches for a consequence nobody knows', await p.js("return !all('#ruling .stamp.green').length"));
   }] } : {}),
+  ...(n >= 4 && !tag ? Object.fromEntries([[390, 664], [320, 568], [812, 375], [1200, 800]].map(([w, h]) => [`The lizard is seen and heard, ${w}`, [{ w, h, touch: w < 900 }, async (p, ok) => {
+    await enter(p, base); await room(p, 'incident');
+    await p.js("Math.random = () => 0; window.calls = 0; window.woken = []; const Real = AudioContext; window.AudioContext = class extends Real { constructor() { super(); window.sound = this; woken.push(window.event?.type); } }; const s = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (t) { calls++; return s.call(this, t); }; $('deed').focus()");
+    await p.type(said.known.said); await p.press('Enter');
+    ok('its sound is asked for during the tap', /keydown|click/.test(await p.js('return woken[0]')), await p.js("return woken.join()"));
+    await p.until("all('#ruling .stamp.green').length === 1"); await wait(700); await p.shot(`${tag}lizard-${w}`);
+    ok('it calls, and the sound is running', await p.js("return calls === 7 && sound.state === 'running'"));
+    const where = await p.js("const c = all('#incident .clerk').filter((n) => n.checkVisibility()), b = c[0].getBoundingClientRect(), menu = document.querySelector('nav').getBoundingClientRect(); return { many: c.length, top: b.top - menu.bottom, under: innerHeight - b.bottom }");
+    ok('there is one lizard, and all of it is on screen', where.many === 1 && where.top >= 0 && where.under >= 0, JSON.stringify(where)); await sound(p, ok, 'the witnessed ruling');
+  }]])) : {}),
   'Notices and reports': [{ touch: true }, async (p, ok) => {
     await enter(p, base); await lift(p, 0);
     await p.js("all('#board .file .primary')[0].click()"); await p.until("$('notice-image').naturalWidth === 1080");
