@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#15233b">
+<meta name="theme-color" content="#fbfaf6">
 <title>Staff desk</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon.png">
@@ -49,7 +49,7 @@
       <label for="saying">What she says, in English</label>
       <textarea id="saying" rows="3" maxlength="600" placeholder="Word for word, both halves"></textarea>
       <div class="split" id="split" hidden></div>
-      <label for="original">In Malayalam <span>(optional, printed large once it's here)</span></label>
+      <label for="original">In Malayalam <span>(optional, shown first once it's here)</span></label>
       <textarea id="original" rows="2" maxlength="600" lang="ml"></textarea>
       <div class="split" id="split-own" hidden></div>
       <label for="reason">Her reason <span>(only if she gives one)</span></label>
@@ -77,7 +77,7 @@
 
   <form id="life">
     <h2>About her</h2>
-    <label for="biography">Hangs beside her portrait. Leave an empty line between paragraphs.</label>
+    <label for="biography">Shown under her portrait. Leave an empty line between paragraphs.</label>
     <textarea id="biography" rows="5" maxlength="3000"></textarea>
     <button class="primary">Save this</button>
     <p class="says" role="status"></p>

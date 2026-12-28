@@ -88,19 +88,24 @@ async function open({ w = 375, h = 812, calm = false, touch = false, block } = {
 /* ---------- things done more than once ---------- */
 
 const enter = async (p, base) => { await p.go(base); await p.until("!$('door').hidden"); await p.js("$('answer').focus()"); await p.type(answer); await p.press('Enter'); return p.until("!$('rooms').hidden"); };
-const lettering = async (p) => { await p.until("[...document.fonts].some((f) => f.family.includes('Extra Condensed') && f.status === 'loaded')", 8000).catch(() => {}); await wait(120); };
+const lettering = async (p) => { await p.until("[...document.fonts].some((f) => f.family.includes('Source Serif') && f.status === 'loaded')", 8000).catch(() => {}); await wait(120); };
 const PORTRAITS = "all('img[data-portrait]').length === 2 && all('img[data-portrait]').every((i) => i.naturalWidth > 0 && !i.hidden && i.alt.length > 10)";
+// Finds words that touch a picture. Kept in its own file because the Safari check uses it too.
+const CLASH = await readFile(path.join(root, 'tools/clash.js'), 'utf8');
 // Everything that must be true of any page, whatever is on it.
-const SOUND = `
+const SOUND = CLASH + `
   const faults = [], seen = (n) => n.checkVisibility({ visibilityProperty: true, opacityProperty: true, contentVisibilityAuto: true });
   if (document.documentElement.scrollWidth > innerWidth) faults.push('spills sideways to ' + document.documentElement.scrollWidth);
   const odd = document.body.innerText.match(/.{0,20}\\b(null|undefined|NaN|object Object)\\b.{0,20}/i); if (odd) faults.push('stray word: ' + odd[0]);
-  for (const n of all('.half .main, .half .english, .flap .link, .verdict, h1, h2, nav a, .answer, .choices button, .primary, .plain')) if (seen(n) && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') faults.push('words too wide: ' + n.textContent.slice(0, 40) + ' ' + n.scrollWidth + '>' + n.clientWidth);
-  for (const n of all('.flap, .half')) if (seen(n) && n.scrollHeight > n.clientHeight + 2) faults.push('words cut off: ' + n.textContent.slice(0, 40));
+  for (const n of all('.half .main, .half .english, .aside, .more, .bubble, .boast, .file dd, .verdict, .stamp, h1, h2, nav a, .answer, .choices button, .primary, .plain')) if (seen(n) && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') faults.push('words too wide: ' + n.textContent.slice(0, 40) + ' ' + n.scrollWidth + '>' + n.clientWidth);
+  for (const n of all('.card, .half, .bubble')) if (seen(n) && n.scrollHeight > n.clientHeight + 2) faults.push('words cut off: ' + n.textContent.slice(0, 40));
   for (const n of all('button, a, input, textarea')) { if (!seen(n)) continue; const r = n.getBoundingClientRect(); if (r.height < 43.5 && !n.closest('p, li.plainlink, ol')) faults.push('small target: ' + (n.textContent || n.id).slice(0, 30) + ' ' + Math.round(r.height)); }
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let t; while ((t = walk.nextNode())) { const e = t.parentElement; if (t.data.trim() && seen(e) && !e.closest('svg, script') && parseFloat(getComputedStyle(e).fontSize) < 16.9) faults.push('small print: ' + t.data.trim().slice(0, 30) + ' ' + getComputedStyle(e).fontSize); }
+  faults.push(...clash());
   return [...new Set(faults)].slice(0, 6).join(' | ');`;
 const sound = async (p, ok, where) => { const f = await p.js(SOUND); ok(where + ' is sound', !f, f); };
+// The pictures and words must stay apart even in a browser that fails to wrap a single line.
+const unwrapped = async (p, ok, where) => { const f = await p.js(CLASH + `const s = document.createElement('style'); s.textContent = '* { white-space: nowrap !important }'; document.head.append(s); const f = clash(true); s.remove(); return [...new Set(f)].slice(0, 4).join(' | ')`); ok(where + ' keeps words off the pictures even when lines will not wrap', !f, f); };
 const room = async (p, name) => { await p.js(`document.querySelector('nav a[href="#${name}"]').click()`); await wait(330); };
 const say = async (p, what) => { await p.js(`const back = all('#ruling button').find((b) => b.textContent === 'Report something else'); if (!$('ruling').hidden) { if (back) back.click(); else { $('ruling').hidden = true; $('confess').hidden = false; } } $('deed').value = ${JSON.stringify(what)}; $('confess').requestSubmit()`); await wait(60); };
 const verdict = (p) => p.js("return $('ruling').hidden ? '' : $('ruling').querySelector('.verdict').textContent");
@@ -110,11 +115,12 @@ async function tour(p, ok, name, exam) {
     await room(p, r);
     ok(r + ' opens at the top', await p.js(`return !$('${r}').hidden && scrollY === 0`));
     await sound(p, ok, r);
+    await unwrapped(p, ok, r);
     await p.shot(`${name}-${r}`);
   }
   await room(p, 'regulations');
 }
-const lift = (p, i) => p.js(`const li = all('#board > li')[${i}]; li.scrollIntoView({ behavior: 'instant' }); await new Promise((r) => setTimeout(r, 60)); li.querySelector('.flap').click(); await new Promise((r) => setTimeout(r, 40)); await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))); await new Promise((r) => setTimeout(r, 30)); return li.querySelector('.outcome').checkVisibility({ visibilityProperty: true }) && !li.querySelector('.file').hidden && li.querySelector('.outcome .main').textContent.length > 2`);
+const lift = (p, i) => p.js(`const li = all('#board > li')[${i}]; li.scrollIntoView({ behavior: 'instant' }); await new Promise((r) => setTimeout(r, 60)); li.querySelector('.more').click(); await new Promise((r) => setTimeout(r, 40)); await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))); await new Promise((r) => setTimeout(r, 30)); return li.querySelector('.outcome').checkVisibility({ visibilityProperty: true }) && li.querySelector('.file').checkVisibility() && li.querySelector('.outcome .main').textContent.length > 2`);
 
 /* ---------- the rooms ---------- */
 
@@ -127,12 +133,12 @@ const rooms = (base, n, tag, { exam = false, portraits = false } = {}) => ({
     for (const wrong of ['something nice', 'you get married', 'nothing', 'it rains', 'bad luck']) { await p.js(`$('answer').value = '${wrong}'; $('entry').requestSubmit()`); await p.until("!document.querySelector('#entry [aria-busy]') && !/One moment/.test($('reply').textContent)"); heard.add(await p.js("return $('reply').textContent")); }
     ok('wrong answers stay outside', await p.js("return $('rooms').hidden") && heard.size === 4, String(heard.size));
     await p.js("$('answer').value = ''; $('answer').focus()"); await p.type(answer.toUpperCase() + '!!'); await p.press('Enter');
-    if (n !== 1) { await p.until("$('behind').classList.contains('stamped')"); await wait(300); await sound(p, ok, 'the lifted door'); await p.shot(tag + 'phone-door-open'); }
+    if (n !== 1) { await p.until("!$('behind').hidden"); await wait(500); await sound(p, ok, 'the answered door'); await p.shot(tag + 'phone-door-open'); }
     await p.until("!$('rooms').hidden"); ok('and then the rooms open', true);
   }],
   'Phone, motion off': [{ calm: true }, async (p, ok) => {
     const ms = await enter(p, base); ok('the door opens without the show', ms < 2500, ms + 'ms');
-    ok('a flap lifts at once', await p.js("const li = all('#board > li')[0]; li.querySelector('.flap').click(); await new Promise((r) => setTimeout(r, 30)); return !li.querySelector('.file').hidden && li.querySelector('.flap').style.visibility === 'hidden'"));
+    ok('a card opens at once', await p.js("const li = all('#board > li')[0]; li.querySelector('.more').click(); await new Promise((r) => setTimeout(r, 30)); return li.querySelector('.file').checkVisibility()"));
     ok('nothing is moving', await p.js('return document.getAnimations().length === 0'));
   }],
   'Laptop, keyboard': [{ w: 1280, h: 800 }, async (p, ok) => {
@@ -142,17 +148,18 @@ const rooms = (base, n, tag, { exam = false, portraits = false } = {}) => ({
     for (let i = 0; i < 9; i++) {
       await p.press('Tab');
       const x = await p.js("const a = document.activeElement; return a === document.body || (a.matches(':focus-visible') && getComputedStyle(a).outlineStyle !== 'none') ? '' : a.outerHTML.slice(0, 60)"); if (x) bare.push(x);
-      if (!lifted && await p.js("return document.activeElement.matches('.flap')")) { await p.press('Enter'); await wait(600); lifted = await p.js("return document.activeElement.closest('li').querySelector('.poster').classList.contains('up')"); }
+      if (!lifted && await p.js("return document.activeElement.matches('.more')")) { await p.press('Enter'); await wait(600); lifted = await p.js("return document.activeElement.closest('li').querySelector('.card').classList.contains('up')"); }
     }
-    ok('every Tab stop shows where you are', !bare.length, bare.join(' ')); ok('Enter lifts a flap', lifted);
+    ok('every Tab stop shows where you are', !bare.length, bare.join(' ')); ok('Enter opens a card', lifted);
     await p.js("scrollTo(0, 430)"); await wait(200); await p.shot(tag + 'laptop-lifted');
   }],
   'Phone': [{ touch: true }, async (p, ok) => {
     await enter(p, base); if (portraits) await p.until(PORTRAITS); await tour(p, ok, tag + 'phone', exam);
     ok('the examination is only there when it can be sat', await p.js("return !$('exam-tab').hidden") === exam);
-    ok('the consequence is hidden until the flap is lifted', await p.js("return all('#board .outcome').every((o) => !o.checkVisibility({ visibilityProperty: true }))"));
-    for (let i = 0; i < Math.min(8, n); i++) { ok(`flap ${i + 1} lifts`, await lift(p, i)); await sound(p, ok, `poster ${i + 1}`); await p.shot(`${tag}phone-poster-${i + 1}`); }
-    ok('and lowers again', await p.js("const li = all('#board > li')[0]; all('.file .plain')[0].click(); await new Promise((r) => setTimeout(r, 500)); return li.querySelector('.file').hidden && !li.querySelector('.outcome').checkVisibility({ visibilityProperty: true })"));
+    ok('the consequence is hidden until the card is opened', await p.js("return all('#board .outcome').every((o) => !o.checkVisibility({ visibilityProperty: true }))"));
+    for (let i = 0; i < Math.min(8, n); i++) { ok(`card ${i + 1} opens`, await lift(p, i)); await sound(p, ok, `card ${i + 1}`); await p.shot(`${tag}phone-card-${i + 1}`); }
+    await unwrapped(p, ok, 'an open card');
+    ok('and closes again', await p.js("const li = all('#board > li')[0]; li.querySelector('.more').click(); await new Promise((r) => setTimeout(r, 500)); return !li.querySelector('.outcome').checkVisibility({ visibilityProperty: true })"));
   }],
   'The incident desk': [{ touch: true }, async (p, ok) => {
     await enter(p, base); await room(p, 'incident');
@@ -194,12 +201,12 @@ const rooms = (base, n, tag, { exam = false, portraits = false } = {}) => ({
     await p.go(base); await p.until("!$('door').hidden"); await lettering(p); await p.shot(tag + 'side-door'); await sound(p, ok, 'the door');
     ok('the door can be answered', await p.js("return document.querySelector('#entry button').getBoundingClientRect().bottom <= innerHeight"));
     await enter(p, base); await tour(p, ok, tag + 'side', exam);
-    await room(p, 'incident'); ok('the report button is on screen', await p.js("return $('confess').querySelector('.primary').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top + 1"));
+    await room(p, 'incident'); ok('the report button is on screen', await p.js("return $('confess').querySelector('.primary').getBoundingClientRect().bottom <= innerHeight"));
   }],
-  'Small phone': [{ w: 320, h: 568, touch: true }, async (p, ok) => { await p.go(base); await p.until("!$('door').hidden"); await lettering(p); await sound(p, ok, 'the door'); await p.shot(tag + 'small-door'); await enter(p, base); await tour(p, ok, tag + 'small', exam); for (let i = 0; i < Math.min(5, n); i++) { await lift(p, i); await sound(p, ok, `poster ${i + 1}`); } await p.shot(tag + 'small-poster'); }],
+  'Small phone': [{ w: 320, h: 568, touch: true }, async (p, ok) => { await p.go(base); await p.until("!$('door').hidden"); await lettering(p); await sound(p, ok, 'the door'); await p.shot(tag + 'small-door'); await enter(p, base); await tour(p, ok, tag + 'small', exam); for (let i = 0; i < Math.min(5, n); i++) { await lift(p, i); await sound(p, ok, `card ${i + 1}`); } await p.shot(tag + 'small-card'); }],
   'Tablet': [{ w: 768, h: 1024, touch: true }, async (p, ok) => { await enter(p, base); await tour(p, ok, tag + 'tablet', exam); }],
   'Portraits fail to load': [{ touch: true, block: '*portraits.json*' }, async (p, ok) => {
-    await enter(p, base); await wait(400); ok('the regulations are up', await p.js(`return all('#board .poster').length >= ${n}`)); ok('the frame says so', await p.js("return document.querySelector('.follow').checkVisibility()"));
+    await enter(p, base); await wait(400); ok('the regulations are up', await p.js(`return all('#board .card').length >= ${n}`)); ok('the frame says so', await p.js("return document.querySelector('.follow').checkVisibility()"));
     await lift(p, 0); await p.js("all('#board .file .primary')[0].click()"); await p.until("$('notice-image').naturalWidth === 1080"); ok('notices still work', true);
     p.errors.splice(0, p.errors.length, ...p.errors.filter((e) => !/portraits\.json/.test(e)));
   }],
@@ -214,8 +221,8 @@ const rooms = (base, n, tag, { exam = false, portraits = false } = {}) => ({
   }],
   'Coming back': [{ touch: true }, async (p, ok) => {
     await enter(p, base); await p.go(base + '?again'); await p.until("!$('rooms').hidden", 5000); ok('the phone is remembered', await p.js("return $('door').hidden"));
-    await p.js("scrollTo({ top: 700, behavior: 'instant' })"); await wait(150); await room(p, 'incident'); await room(p, 'regulations'); ok('the noticeboard keeps your place', Math.abs(await p.js('return scrollY') - 700) < 60, String(await p.js('return scrollY')));
-    if (n) ok('every saying is up', await p.js(`return all('#board .poster').length === ${n}`));
+    const place = await p.js("scrollTo({ top: 700, behavior: 'instant' }); return scrollY"); await wait(150); await room(p, 'incident'); await room(p, 'regulations'); ok('the noticeboard keeps your place', place > 300 && Math.abs(await p.js('return scrollY') - place) < 60, String(await p.js('return scrollY')));
+    if (n) ok('every saying is up', await p.js(`return all('#board .card').length === ${n}`));
     ok('search is there when it is needed', await p.js("return !$('search').hidden") === n > 9);
     if (n > 9) ok('search narrows the board', await p.js("const f = $('find'), c = () => all('#board > li').filter((l) => !l.hidden).length, was = c(), look = (v) => { f.value = v; f.dispatchEvent(new Event('input')); return c(); }; const some = look('umbrella'), none = look('zzzz'); const told = !$('none').hidden; look(''); return some > 1 && some < was && none === 1 && told && c() === was"));
     await p.go(base + 'desk.html'); await p.until("!document.querySelector('main').hidden"); ok('the staff desk opens', await p.js("return !$('pass').hidden && all('#hung li').length >= 1")); await wait(300); await sound(p, ok, 'the staff desk'); await p.shot(tag + 'phone-desk');
@@ -267,7 +274,7 @@ const form = (base) => ({
     await put('reason', 'A sample reason.'); await submit('work'); await p.until(`/^Saved/.test(${SAYS})`); await wait(80); ok('after an edit the button is back to normal', await p.js("return $('hang').textContent") === 'Put it up');
     await put('biography', 'A sample life.\n\nIn two parts.'); await submit('life'); await p.until("/^Saved/.test(document.querySelector('#life .says').textContent)"); ok('the words about her are saved', true);
     await p.go(base); await p.until("!$('rooms').hidden"); ok('visitors see all of it', await p.js("return /sample bell rings/i.test($('board').textContent) && /A sample reason/.test($('board').textContent) && /In two parts/.test($('director').textContent)"));
-    ok('and the lizard still has its regulation', await p.js("return all('#board .poster').length === 5") && !(await p.js("return $('exam-tab').hidden")));
+    ok('and the lizard still has its regulation', await p.js("return all('#board .card').length === 5") && !(await p.js("return $('exam-tab').hidden")));
     await p.go(base + 'desk.html'); await p.until("all('#hung li button').length > 1");
     await p.js("Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); $('invite').click()"); await p.until("/Copied/.test($('invite-says').textContent)"); const link = await p.js('return navigator.clipboard.readText()');
     await p.js("all('#hung li button')[1].click(); $('sure-yes').click()"); await p.until(`/Taken down/.test(${SAYS})`); ok('a saying is taken down', await p.js(hung) === before);

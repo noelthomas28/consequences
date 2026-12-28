@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#c3d6c2">
+<meta name="theme-color" content="#fbfaf6">
 <title>The Department of Consequences</title>
 <meta name="description" content="Finish the warning to enter.">
 <meta property="og:title" content="The Department of Consequences">
@@ -24,57 +24,59 @@
 <body>
 
 <main id="door" hidden>
-  <p class="sign"><b>Department of Consequences</b><span>Public entrance</span></p>
-  <form id="entry" class="poster">
-    <div class="half deed m" style="--ground:#15233b;--text:#f7f2e4">
-      <div class="words"><label class="main" for="answer">If a lizard makes the sound that it makes when you've said something</label></div>
-      <div class="art" id="door-art"></div>
-    </div>
-    <div class="lower">
-      <div id="behind"></div>
-      <div class="flap" id="cover">
-        <span class="link">then&hellip;</span>
+  <h1>Department of Consequences</h1>
+  <form id="entry" class="card">
+    <div class="clerk"></div>
+    <div class="question">
+      <p class="bubble">Halt. Finish the warning and you may come in. Guessing is an offence.</p>
+      <label class="main" for="answer">If a lizard makes the sound that it makes when you've said something, <span>then&hellip;</span></label>
+      <div id="ask">
         <div class="ask">
           <input id="answer" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="120" aria-describedby="reply" placeholder="What happens?">
           <button class="primary">Enter</button>
         </div>
         <p id="reply" role="status">Open to anyone who has been told.</p>
       </div>
+      <div id="behind" hidden></div>
     </div>
   </form>
 </main>
 
 <div id="rooms" hidden>
   <header>
-    <div class="sign"><h1 id="name"></h1><span>Department of Consequences</span></div>
+    <h1>Department of Consequences</h1>
+    <nav aria-label="Rooms">
+      <a href="#regulations">Regulations</a>
+      <a href="#incident">Incident desk</a>
+      <a href="#examination" id="exam-tab" hidden>Examination</a>
+    </nav>
   </header>
 
   <main>
     <section id="regulations" aria-label="Regulations">
       <div id="director"></div>
+      <div class="says-so"><div class="clerk"></div><p class="bubble" id="notice-board"></p></div>
       <div id="search" hidden>
         <label for="find">Find a regulation</label>
         <input id="find" type="search" placeholder="What are you about to do?" autocomplete="off">
       </div>
       <ol id="board" aria-label="The regulations, in the order they came into force"></ol>
-      <p id="none" hidden>No regulation covers that. For now, it appears to be safe.</p>
+      <p id="none" hidden>No regulation covers that. Enjoy it while it lasts.</p>
     </section>
 
     <section id="incident" aria-label="Incident desk" hidden>
       <div id="window">
-        <span class="over">Incidents</span>
         <div class="pane">
           <img data-portrait="desk" alt="" hidden>
-          <div class="shutter"><p>The Director has been informed.</p></div>
+          <p class="shutter">The Director has been informed.</p>
         </div>
-        <div class="ledge"></div>
-        <div id="lizard"></div>
+        <div class="says-so"><div class="clerk" id="clerk"></div><p class="bubble" id="demand"></p></div>
       </div>
       <div class="papers">
         <form id="confess" class="paper">
           <label for="deed">What did you do?</label>
           <textarea id="deed" rows="2" maxlength="200" enterkeyhint="go" placeholder="Be honest. She will find out."></textarea>
-          <button class="primary">Report it</button>
+          <button class="primary">Report myself</button>
           <p id="deed-says" role="status"></p>
           <fieldset id="usual"><legend>Or own up to one of these</legend><div class="choices"></div></fieldset>
         </form>
@@ -86,18 +88,13 @@
       <div id="paper"></div>
     </section>
   </main>
-
-  <nav aria-label="Rooms">
-    <a href="#regulations">Regulations</a>
-    <a href="#incident">Incident desk</a>
-    <a href="#examination" id="exam-tab" hidden>Examination</a>
-  </nav>
 </div>
 
 <dialog id="notice" aria-labelledby="notice-title">
   <h2 id="notice-title">Serve this notice</h2>
+  <p>They will say it's a coincidence. That is what guilty people say.</p>
   <label for="to">Who is it for?</label>
-  <input id="to" type="text" maxlength="40" autocomplete="off" placeholder="Their name">
+  <input id="to" type="text" maxlength="40" autocomplete="off" placeholder="The guilty party">
   <img id="notice-image" alt="" width="1080" height="1350">
   <p id="notice-says" role="status"></p>
   <div class="do">
@@ -110,7 +107,7 @@
 <dialog id="report" aria-labelledby="report-title">
   <form id="report-form">
     <h2 id="report-title">Report a saying</h2>
-    <p>Heard her say one that isn't on the noticeboard? Write it down exactly as she said it. Your phone will then ask who to send it to: choose whoever sent you here.</p>
+    <p>Heard her say one that isn't here? Write it down exactly as she said it. Do not improve it. Your phone will then ask who to send it to: choose whoever sent you here.</p>
     <label for="r-saying">What she said</label>
     <textarea id="r-saying" rows="3" maxlength="600"></textarea>
     <label for="r-original">In Malayalam <span>(if you can)</span></label>
@@ -127,7 +124,7 @@
   </form>
 </dialog>
 
-<noscript><p style="padding:24px;text-align:center">The Department needs JavaScript to open its doors.</p></noscript>
+<noscript><p style="padding:24px;text-align:center">The Department needs JavaScript to open its doors. It will not discuss why.</p></noscript>
 <script type="module" src="js/office.js"></script>
 </body>
 </html>

@@ -3,7 +3,8 @@
 import { openWithKey, reseal, toBase64Text, fromBase64Text, openNote, keyToUrl } from './vault.js';
 import { loadVault, savedKey, el, pass } from './visit.js';
 import { numbered, guessTurn, wordsOf, today } from './rules.js';
-import { art, INKS, pictures, pictureFor, poster } from './posters.js';
+import { art, pictures, pictureFor } from './pictures.js';
+import { poster } from './posters.js';
 
 const $ = (id) => document.getElementById(id);
 const LOCAL = location.hostname === 'localhost';
@@ -100,7 +101,7 @@ function split(box, text, at, set, ask) {
   box.hidden = words.length < 2;
   if (box.hidden) return;
   box.replaceChildren(
-    el('p', {}, at ? 'The part in red goes under the flap. Tap another word to move the start.' : ask),
+    el('p', {}, at ? 'The coloured part stays covered until someone asks. Tap another word to move the start.' : ask),
     el('div', {}, ...words.map((w, i) => el('button', { type: 'button', class: at && i >= at ? 'after' : '', disabled: i === 0, 'aria-pressed': String(i === at), onclick: () => { set(i); refresh(); keepDraft(); box.querySelectorAll('button')[i]?.focus({ preventScroll: true }); } }, w))),
     ...(at ? [el('button', { type: 'button', class: 'none', onclick: () => { set(null); refresh(); keepDraft(); } }, box.id === 'split' ? "She doesn't say what happens" : "Don't split it")] : []));
 }
@@ -114,8 +115,7 @@ function refresh() {
     draft.saying ||= 'Her words go here';
     const all = numbered(at >= 0 ? register.rules.map((r, i) => (i === at ? { ...r, ...draft } : r)) : [...register.rules, draft]);
     const sheet = poster(at >= 0 ? all[at] : all.at(-1), { tag: 'p', locked: true });
-    sheet.querySelector('.flap').remove();
-    sheet.querySelector('.lower .half').style.visibility = '';
+    sheet.querySelector('.outcome').hidden = false;
     $('sheet').replaceChildren(sheet);
     $('pic-1').disabled = !turnNow();
   });
@@ -175,7 +175,7 @@ const pick = (name) => { chosen[which] = name; $('album').close(); refresh(); ke
 for (const n of [0, 1]) {
   $('pic-' + n).onclick = () => {
     which = n;
-    if (!$('album-pictures').children.length) $('album-pictures').append(...pictures.map((p) => el('button', { type: 'button', 'aria-label': p, title: p, onclick: () => pick(p) }, art(p, INKS.green))));
+    if (!$('album-pictures').children.length) $('album-pictures').append(...pictures.map((p) => el('button', { type: 'button', 'aria-label': p, title: p, onclick: () => pick(p) }, art(p))));
     $('album').showModal();
   };
 }
@@ -188,7 +188,7 @@ $('album-close').onclick = () => $('album').close();
 function list() {
   $('hung').replaceChildren(...numbered(register.rules).reverse().map((r) => {
     const picture = pictureFor(r.deed, r.pictures?.[0]);
-    return el('li', {}, el('span', { class: 'chip' }, picture === 'letters' ? String(r.no) : art(picture, INKS.green)),
+    return el('li', {}, el('span', { class: 'chip' }, picture === 'letters' ? String(r.no) : art(picture)),
       el('p', {}, el('b', {}, `${r.no}. `), r.saying, !r.outcome && el('i', {}, ' Consequence not known.'), !r.original && el('i', {}, ' No Malayalam yet.')),
       el('div', { class: 'do' },
         el('button', { type: 'button', 'aria-label': 'Edit: ' + r.saying, onclick: () => { edit(register.rules.find((x) => x.id === r.id)); says($('work-says'), ''); $('work').scrollIntoView({ block: 'start' }); $('saying').focus({ preventScroll: true }); } }, 'Edit'),

@@ -3,7 +3,7 @@
 // It also stands in for GitHub: on localhost the staff form saves here, in memory
 // only, so trying things out never touches the real site. The dummy token is
 // "test-token". Restart, or open /__samples?n=0, to go back to the real register;
-// /__samples?n=100 fills the noticeboard with rules plainly marked as samples (n=1 leaves only the first).
+// /__samples?n=100 fills the page with rules plainly marked as samples (n=1 leaves only the first).
 // Add &portraits to hang stand-in portraits.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -16,7 +16,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const port = Number(process.env.PORT || 4273);
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp',
 };
 const file = 'data/register.json';
 const api = '/api/repos/noelthomas28/consequences';
@@ -29,7 +29,7 @@ const SAMPLES = [
   { saying: 'Sample rule: if this, then that.', turn: 4 },
   { saying: 'Sample.', turn: null },
   { saying: 'Sample rule about an umbrella and a clock, or else there will be a sample consequence.', turn: 8, original: '\u0d05\u0d05 \u0d06\u0d06 \u0d07\u0d07 \u0d08\u0d08 \u0d09\u0d09 \u0d0a\u0d0a', originalTurn: 3, reason: 'A sample reason.', caught: 'Sample Person, twice' },
-  { saying: 'If a sample rule goes on for a very long time, because there was a great deal to say about it and nobody at the table felt able to interrupt before the end of the sentence, then the sample consequence will also go on for a very long time, and the poster must still have room for every word of it.', turn: 36 },
+  { saying: 'If a sample rule goes on for a very long time, because there was a great deal to say about it and nobody at the table felt able to interrupt before the end of the sentence, then the sample consequence will also go on for a very long time, and the card must still have room for every word of it.', turn: 36 },
 ];
 const face = (w, h) => ({ type: 'image/svg+xml', data: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><path fill="#8aa" d="M${w * 0.1} ${h}V${h * 0.2}h${w * 0.8}V${h}z"/><text x="50%" y="60%" font-size="${w / 9}" text-anchor="middle">Sample</text></svg>`).toString('base64') });
 async function samples(n, portraits) {

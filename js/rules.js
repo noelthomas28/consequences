@@ -31,7 +31,7 @@ export function guessTurn(saying) {
 
 // Adds each regulation's number and halves once, so every room agrees on them.
 // Her own wording is only printed on a half when we know where it splits; otherwise it would
-// give the consequence away before the flap is lifted, so it waits in the file underneath.
+// give the consequence away before the card is opened, so it waits in the file underneath.
 export const numbered = (rules) => rules.map((r, i) => {
   const h = halves(r), own = (r.original || '').trim();
   const mine = own && r.originalTurn ? halves({ saying: own, turn: r.originalTurn }) : null;

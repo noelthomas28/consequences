@@ -1,6 +1,7 @@
 // Run before publishing. Fails if anything personal is readable in a file or commit that git
 // would publish, or if a commit carries a real email address.
 //   node tools/check.mjs ["the message of the commit about to be made"]
+import { pictures } from '../js/pictures.js';
 import { readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -27,7 +28,7 @@ for (const dir of ['private/portraits/', 'private/portraits/new/', 'private/port
     for (let i = 300; i + 48 <= bytes.length; i += step) pieces.push(bytes.subarray(i, i + 48), Buffer.from(bytes.subarray(i, i + 48).toString('base64')));
   }
 }
-const ALLOWED = ['assets/icon.svg', 'assets/icon.png', 'assets/preview.png'];
+const ALLOWED = ['assets/icon.svg', 'assets/icon.png', 'assets/preview.png', ...pictures.map((p) => `assets/pictures/${p}.webp`)];
 
 const leaks = [];
 const search = (where, raw) => { const flat = ` ${plain(raw)} `; for (const s of secrets) if (flat.includes(` ${s} `)) leaks.push(`${where}: "${s}"`); };

@@ -1,8 +1,9 @@
-// The door, the rooms and the noticeboard.
+// The door, the rooms and the regulations.
 import { keyFor, openWithKey, normalise, plain, keyFromUrl } from './vault.js';
 import { loadVault, savedKey, remember, forget, calm, el } from './visit.js';
 import { numbered, known, enough } from './rules.js';
-import { art, INKS, lowerHalf, poster } from './posters.js';
+import { art } from './pictures.js';
+import { lowerHalf, poster } from './posters.js';
 import { openNotices } from './notice.js';
 import { openReports } from './report.js';
 import { openIncidents } from './incident.js';
@@ -15,21 +16,29 @@ let vault;
 /* ---------- the door ---------- */
 
 const REFUSALS = [
-  "That is not what follows. Please don't guess: she wouldn't.",
-  'The Department has checked, and that is not it.',
-  'Still no. Try to remember who told you, and how sure she sounded.',
-  'Stuck? Ask whoever sent you here. They were told.',
+  'Incorrect. The Department has never been wrong, so this must be you.',
+  'Also incorrect. We admire your confidence, and nothing else.',
+  'No. Whoever told you this was completely sure. Be more like them.',
+  'Still no. Ask whoever sent you here. They were listening.',
 ];
+// The clerk says these. Nobody else is ever given words they didn't say.
+const NOTICES = [
+  'Every regulation is correct. We checked by asking the person who wrote it. You will read the first half. You will open the second. You will agree.',
+  'There is no evidence against any of these. We looked in our own drawer. You will read the first half. You will open the second. You will agree.',
+  'Some people call it coincidence. We have their names. You will read the first half. You will open the second. You will agree.',
+  'These have been tested on this family for years, without its consent. You will read the first half. You will open the second. You will agree.',
+];
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
 let misses = 0;
-$('door-art').append(art('lizard', INKS.night));
+for (const place of document.querySelectorAll('.clerk')) place.append(art('lizard', place.closest('#door') ? 'wide' : 'square'));
 
 $('entry').addEventListener('submit', async (e) => {
   e.preventDefault();
   const answer = $('answer').value, button = e.target.querySelector('button');
   if (button.getAttribute('aria-busy') === 'true') return;
-  if (!normalise(answer)) { $('reply').textContent = 'The warning has a second half. Please supply it.'; $('answer').focus(); return; }
+  if (!normalise(answer)) { $('reply').textContent = 'The warning has a second half. Supply it.'; $('answer').focus(); return; }
   button.setAttribute('aria-busy', 'true');
-  $('reply').textContent = 'One moment. Consulting the register.';
+  $('reply').textContent = 'One moment. Checking whether you agree with us.';
   try {
     vault ||= await loadVault();
     const key = await keyFor(vault, answer);
@@ -42,28 +51,29 @@ $('entry').addEventListener('submit', async (e) => {
       return;
     }
     $('reply').textContent = REFUSALS[Math.min(misses++, REFUSALS.length - 1)];
-    $('cover').classList.remove('refused');
-    void $('cover').offsetWidth;
-    $('cover').classList.add('refused');
+    $('entry').classList.remove('refused');
+    void $('entry').offsetWidth;
+    $('entry').classList.add('refused');
   } catch {
-    $('reply').textContent = 'The Department is out of reach. Check your connection and try again.';
+    $('reply').textContent = 'The Department is out of reach. We blame your connection. Check it and try again.';
   } finally {
     button.removeAttribute('aria-busy');
   }
 });
 
-// The cover lifts, and the other half of the warning is there behind it.
+// The question gives way to the other half of the warning.
 async function admit(register) {
   const rule = numbered(register.rules).find((r) => r.door);
   document.activeElement?.blur();
   if (!rule || calm()) return;
-  $('behind').replaceChildren(lowerHalf(rule), el('span', { class: 'stamp' }, 'Admitted'));
-  $('cover').inert = true;
-  await $('cover').animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(105deg)' }], { duration: 620, delay: 120, easing: 'cubic-bezier(.3,0,.2,1)' }).finished;
-  $('cover').style.visibility = 'hidden';
-  await wait(350);
-  $('behind').classList.add('stamped');
-  await wait(1250);
+  const lower = lowerHalf(rule);
+  lower.querySelector('.aside').textContent = 'You may come in. Touch nothing. Question nothing.';
+  lower.querySelector('.art')?.remove();
+  $('behind').replaceChildren(lower);
+  $('ask').hidden = true;
+  $('behind').hidden = false;
+  await $('behind').animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished;
+  await wait(1700);
   await $('door').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished;
 }
 
@@ -96,10 +106,8 @@ function enter(register, key) {
   const { director } = register, rules = numbered(register.rules);
   const serve = openNotices(director, hung);
   const report = openReports(key, director);
-  document.title = `The ${director.name} Museum`;
-  $('name').textContent = document.title;
   document.querySelector('#window img').dataset.alt = `${director.name}, arms folded, one eyebrow raised.`;
-  introduce(director, rules);
+  introduce(director);
   board(rules, serve, report);
   openIncidents(rules, register.witnessed, serve, report);
   const testable = known(rules);
@@ -138,47 +146,44 @@ function show() {
   places[here.id] = place;
 }
 
-/* ---------- the noticeboard ---------- */
+/* ---------- the regulations ---------- */
 
-function introduce(director, rules) {
+function introduce(director) {
   const life = (director.biography || '').split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
   $('director').replaceChildren(
-    el('figure', {},
-      el('div', { class: 'mount' },
-        el('img', { 'data-portrait': 'director', 'data-alt': `Official portrait of ${director.name}, seated at her desk.`, alt: '', hidden: true }),
-        el('p', { class: 'follow' }, 'Official portrait to follow'))),
-    el('div', { class: 'about' },
-      el('h2', {}, director.name, director.original && el('span', { lang: 'ml' }, director.original)),
-      el('p', { class: 'post' }, 'Director of the Department'),
-      ...life.map((t) => el('p', {}, t)),
-      el('p', { class: 'how' }, rules.length > 1 ? 'Every regulation has two halves. Read the first, then lift the flap for the second.' : 'The regulation has two halves. Read the first, then lift the flap for the second.')));
+    el('div', { class: 'mount' },
+      el('img', { 'data-portrait': 'director', 'data-alt': `Official portrait of ${director.name}, seated at her desk.`, alt: '', hidden: true }),
+      el('p', { class: 'follow' }, 'Official portrait to follow')),
+    el('h2', {}, director.name, director.original && el('span', { lang: 'ml' }, director.original)),
+    el('p', { class: 'post' }, 'Director'),
+    el('p', { class: 'boast' }, 'Correct since records began. She began the records.'),
+    ...life.map((t) => el('p', { class: 'life' }, t)));
+  $('notice-board').textContent = pick(NOTICES);
 }
 
 const isNew = (r) => r.added && Date.now() - new Date(r.added + 'T00:00') < 14 * 864e5;
 
-function file(rule, serve, lower) {
+function file(rule, serve) {
   const row = (name, ...what) => el('div', {}, el('dt', {}, name), el('dd', {}, ...what));
-  return el('div', { class: 'file', hidden: true, tabIndex: -1 },
+  return el('div', { class: 'file' },
     el('dl', {},
       rule.original && !rule.ownDeed && row('In her words', el('span', { lang: 'ml' }, rule.original)),
-      row('Reason', rule.reason || 'Not yet on file. None has been requested.'),
-      row('Caught', rule.caught || 'Nobody has come forward.'),
-      row('Status', isNew(rule) ? 'Newly in force.' : 'In force.')),
-    el('div', { class: 'do' },
-      el('button', { type: 'button', class: 'primary', onclick: () => serve(rule) }, 'Serve this notice'),
-      el('button', { type: 'button', class: 'plain', onclick: lower }, 'Lower the flap')));
+      row('Reason', rule.reason || 'You want a reason? She said it. That was the reason.'),
+      row('Caught', rule.caught || 'Nobody has come forward. We know who you are.'),
+      row('Status', isNew(rule) ? 'Newly in force. You were already breaking it.' : 'In force. No appeals, no exceptions, no eye-rolling.')),
+    el('button', { type: 'button', class: 'primary', onclick: () => serve(rule) }, 'Serve this notice'));
 }
 
 function board(rules, serve, report) {
   const items = rules.map((rule) => {
-    const papers = file(rule, serve, () => { sheet.lift(false); sheet.querySelector('.flap').focus({ preventScroll: true }); });
-    const sheet = poster(rule, { changed: (up) => { const held = sheet.contains(document.activeElement); papers.hidden = !up; if (up && held) papers.focus({ preventScroll: true }); if (up && !calm()) papers.animate([{ transform: 'translateY(-30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: 160, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)' }); } });
-    const li = el('li', { id: 'rule-' + rule.id }, sheet, papers);
+    const sheet = poster(rule);
+    sheet.querySelector('.outcome').append(file(rule, serve));
+    const li = el('li', { id: 'rule-' + rule.id }, sheet);
     li.words = plain([rule.saying, rule.original, rule.reason, rule.caught, 'regulation ' + rule.no].join(' '));
     return li;
   });
   $('board').replaceChildren(...items, el('li', { class: 'space' },
-    el('div', {}, el('p', {}, 'Space reserved for the next regulation'), el('button', { type: 'button', class: 'plain', onclick: () => report() }, 'Report a saying'))));
+    el('div', {}, el('p', {}, 'This space is reserved. There is always another one.'), el('button', { type: 'button', class: 'plain', onclick: () => report() }, 'Report a saying'))));
   $('regulations').append(el('footer', {},
     el('a', { class: 'plain', href: 'desk.html' }, 'Staff only'),
     el('button', { type: 'button', class: 'plain', onclick: () => { forget(); location.href = location.pathname; } }, 'Leave and lock up')));
@@ -209,7 +214,7 @@ if (key) {
     enter(await openWithKey(vault, key), key);
   } catch (err) {
     // A key that no longer fits is dropped; a lost connection is not the key's fault.
-    if (vault) { forget(); if (err.name !== 'OperationError') console.error(err); } else $('reply').textContent = 'The Department is out of reach. Check your connection and try again.';
+    if (vault) { forget(); if (err.name !== 'OperationError') console.error(err); } else $('reply').textContent = 'The Department is out of reach. We blame your connection. Check it and try again.';
     $('door').hidden = false;
   }
 } else {

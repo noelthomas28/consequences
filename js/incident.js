@@ -2,18 +2,20 @@
 // regulations is ever issued. Anything else is under review.
 import { keen, capital } from './rules.js';
 import { calm, el } from './visit.js';
-import { art, ideas, pictureFor } from './posters.js';
+import { art, ideas, pictureFor } from './pictures.js';
 
 const $ = (id) => document.getElementById(id);
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const REMARKS = [
-  'You were told.',
-  'No further questions. The Department has none.',
-  'Ignorance of a regulation has never helped anyone.',
-  'Appeals may be made to the Director, at your own risk.',
+  'A coincidence? The Department has abolished those.',
+  'You were told. That concludes the investigation.',
+  'The evidence is that she said so. Case closed.',
+  'You may appeal. The appeal will be heard by the same person.',
   'Your cooperation is noted. It changes nothing.',
+  'If nothing happens, that only means it is taking its time.',
 ];
-const AGAIN = ['This is your second offence under this regulation.', 'A third offence. Your family will be informed.', 'The Department is no longer surprised.'];
+const AGAIN = ['Second offence. The Department is not angry. It is delighted to be right again.', 'Third offence. Your family has been told. Nobody was surprised.', 'At this point, you are our best evidence.'];
+const DEMANDS = ['Confess. The form is a formality.', 'Innocent people rarely visit this desk. Go on.', 'We already know. We would like to hear you say it.'];
 
 // How well each regulation fits. A word they share counts double; a shared idea counts once.
 export function fit(said, rules) {
@@ -27,7 +29,8 @@ export function fit(said, rules) {
 }
 
 export function openIncidents(rules, witnessed, serve, report) {
-  const offences = new Map(), slip = $('ruling'), lizard = $('lizard');
+  const offences = new Map(), slip = $('ruling'), lizard = $('clerk');
+  $('demand').textContent = DEMANDS[Math.floor(Math.random() * DEMANDS.length)];
   let remark = Math.floor(Math.random() * REMARKS.length), quiet = 0;
 
   const count = () => {
@@ -41,7 +44,7 @@ export function openIncidents(rules, witnessed, serve, report) {
     slip.hidden = false;
     $('confess').hidden = true;
     document.activeElement?.blur();
-    if (!calm()) slip.animate([{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (!calm()) slip.animate([{ transform: 'translateY(16px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
     slip.focus({ preventScroll: true });
     slip.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
   }
@@ -58,7 +61,7 @@ export function openIncidents(rules, witnessed, serve, report) {
       el('p', { class: 'verdict' }, r.outcome ? (r.ownOutcome ? el('span', { lang: 'ml' }, r.ownOutcome) : capital(r.outcome)) : 'The consequence has not yet been disclosed.'),
       r.ownOutcome && el('p', { class: 'rule' }, capital(r.outcome)),
       stamps,
-      el('p', { class: 'remark' }, times ? AGAIN[Math.min(times - 1, AGAIN.length - 1)] : r.outcome ? REMARKS[remark++ % REMARKS.length] : 'The Department recommends not waiting to find out.'),
+      el('p', { class: 'remark' }, times ? AGAIN[Math.min(times - 1, AGAIN.length - 1)] : r.outcome ? REMARKS[remark++ % REMARKS.length] : 'We strongly advise against finding out.'),
       el('div', { class: 'do' }, el('button', { type: 'button', class: 'primary', onclick: () => serve(r) }, 'Serve this notice'), again()));
     if (r.outcome) witness(stamps);
   }
@@ -66,9 +69,9 @@ export function openIncidents(rules, witnessed, serve, report) {
     issue(
       heading('Under review'),
       el('p', { class: 'said' }, 'You reported: ', el('q', {}, said)),
-      el('p', { class: 'verdict' }, 'No regulation covers this.'),
-      el('p', { class: 'remark' }, 'That does not mean it is allowed. If she has ever said anything about it, the Department would like to know.'),
-      el('div', { class: 'stamps' }, el('span', { class: 'stamp night' }, 'Under review')),
+      el('p', { class: 'verdict' }, 'No regulation covers this. Yet.'),
+      el('p', { class: 'remark' }, 'Do not look so relieved. If she has ever said anything about it, report it, and we will be right about that too.'),
+      el('div', { class: 'stamps' }, el('span', { class: 'stamp' }, 'Under review')),
       el('div', { class: 'do' }, el('button', { type: 'button', class: 'primary', onclick: () => report() }, 'Report a saying'), again()));
   }
   function which(found, said) {
@@ -82,16 +85,15 @@ export function openIncidents(rules, witnessed, serve, report) {
     slip.focus({ preventScroll: true });
     slip.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
   }
-  const PALE = { a: '#fffdf5', b: '#15233b', c: '#d2321f' };
   const choice = (r, said) => {
     const picture = pictureFor(r.deed, r.pictures?.[0]);
-    return el('button', { type: 'button', onclick: () => rule(r, said) }, picture === 'letters' ? el('b', {}, r.no) : art(picture, PALE), el('span', {}, capital(r.ownDeed || r.deed)));
+    return el('button', { type: 'button', onclick: () => rule(r, said) }, picture === 'letters' ? el('b', {}, r.no) : art(picture), el('span', {}, capital(r.ownDeed || r.deed)));
   };
 
   $('confess').addEventListener('submit', (e) => {
     e.preventDefault();
     const said = $('deed').value.trim();
-    if (!said) { $('deed-says').textContent = 'The Department needs to know what you did. It may already.'; $('deed').focus(); return; }
+    if (!said) { $('deed-says').textContent = 'Silence is also a confession, but we need the details.'; $('deed').focus(); return; }
     $('deed-says').textContent = '';
     const found = fit(said, rules);
     if (!found.length) return review(said);
@@ -105,14 +107,8 @@ export function openIncidents(rules, witnessed, serve, report) {
 
   /* ---------- the resident lizard ---------- */
 
-  // It lives on the wall whatever happens, but only vouches for a ruling if a regulation says it can.
+  // The clerk is always at the desk, but only vouches for a ruling if a regulation says it can.
   const official = witnessed && rules.some((r) => r.witness);
-  const spots = [[84, 12, 24], [90, 48, -12], [6, 16, 150], [8, 52, 40], [80, 26, 200]];
-  let at = 0;
-  const settle = () => { const [x, y, turn] = spots[at]; lizard.style.cssText = `left:${x}%;top:${y}%;--turn:${turn}deg`; };
-  lizard.append(art('lizard', { a: '#3d5a49', b: '#c3d6c2', c: 'transparent' }));
-  settle();
-  if (!calm()) setInterval(() => { if (!$('incident').hidden && !document.hidden) { at = (at + 1 + Math.floor(Math.random() * (spots.length - 1))) % spots.length; settle(); } }, 14000);
 
   function witness(stamps) {
     if (!official) return;
@@ -125,7 +121,7 @@ export function openIncidents(rules, witnessed, serve, report) {
       setTimeout(() => lizard.classList.remove('speaking'), 1400);
       const mark = el('span', { class: 'stamp green' }, witnessed);
       stamps.append(mark);
-      if (!calm()) mark.animate([{ transform: 'rotate(3deg) scale(1.7)', opacity: 0 }, { transform: 'rotate(3deg) scale(1)', opacity: 1 }], { duration: 220, delay: 500, fill: 'backwards', easing: 'ease-in' });
+      if (!calm()) mark.animate([{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, delay: 500, fill: 'backwards', easing: 'ease-in' });
     }, calm() ? 0 : 900);
   }
 }

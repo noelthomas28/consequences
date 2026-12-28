@@ -6,10 +6,10 @@ import { poster } from './posters.js';
 const $ = (id) => document.getElementById(id);
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const GRADES = [
-  [1, 'Deputy Director', 'You may issue warnings unsupervised.'],
-  [0.6, 'Senior clerk', 'You may stamp things, if someone checks them.'],
-  [0.3, 'Junior clerk', 'You may carry the stamps from one desk to another.'],
-  [0, 'Member of the public', 'Please return to the noticeboard and read all of it.'],
+  [1, 'Deputy Director', 'Full marks. You have stopped asking why. Excellent.'],
+  [0.6, 'Senior clerk', 'You are certain about most things. Continue until nobody can reason with you.'],
+  [0.3, 'Junior clerk', 'You hesitated. We saw it.'],
+  [0, 'Member of the public', 'You appear to have used logic. Return to the regulations at once.'],
 ];
 
 export function openExam(rules, director) {
@@ -39,7 +39,7 @@ export function openExam(rules, director) {
       if (correct) right++;
       for (const b of buttons) { b.disabled = true; if (b.textContent === shown(rule)) b.classList.add('correct'); }
       if (!correct) button.classList.add('wrong');
-      says.textContent = correct ? 'Correct.' : 'Incorrect. The right answer is in green.';
+      says.textContent = correct ? 'Correct. No thinking was detected.' : 'Incorrect. The right answer is in green, where it always was.';
       sheet.lift(true);
       next.hidden = false;
       next.focus({ preventScroll: true });
@@ -47,7 +47,7 @@ export function openExam(rules, director) {
     }
     show(sheet, el('div', { class: 'paper' },
       el('p', { class: 'case' }, el('span', {}, `Question ${at + 1} of ${length}`)),
-      el('h2', {}, 'What happens?'),
+      el('h2', {}, 'And then what?'),
       el('div', { class: 'answers' }, ...buttons), says, next));
   }
   function finish() {

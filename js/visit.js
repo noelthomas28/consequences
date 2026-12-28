@@ -10,7 +10,8 @@ export const savedKey = () => { try { return localStorage.getItem(KEY); } catch 
 export const remember = (key) => { try { localStorage.setItem(KEY, key); } catch { /* private browsing */ } };
 export const forget = () => { try { localStorage.removeItem(KEY); } catch { /* private browsing */ } };
 
-export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// No movement for anyone who has asked for none, or on a page nobody can see: browsers pause it there, which would leave words hidden.
+export const calm = () => document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // el('p', { class: 'note' }, 'text', child) - text is always set as text, never as markup.
 export function el(tag, props = {}, ...children) {
@@ -39,6 +40,6 @@ export async function pass(text) {
 if (globalThis.document) {
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = 'https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@500;800&family=Courier+Prime:wght@400;700&family=Sofia+Sans+Extra+Condensed:wght@700;900&family=Sofia+Sans:wght@400;700&display=swap';
+  link.href = 'https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@500;700&family=Figtree:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap';
   document.head.append(link);
 }
